@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PortionAR — See Before You Order</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+    :root {
+      --bg: #0a0a08;
+      --surface: #141410;
+      --surface2: #1e1e18;
+      --accent: #f5c842;
+      --accent2: #e8743a;
+      --accent3: #6fcf7a;
+      --text: #f0ede4;
+      --muted: #888878;
+      --border: rgba(245, 200, 66, 0.15);
+      --card-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ─── SCREENS ─── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    #screen-ar.active {
+      display: block;
+    }
+
+    /* AR is fixed-position, not a flex column */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── HOME SCREEN ─── */
+    #screen-home {
+      background: radial-gradient(ellipse at 30% 20%, #2a1f0a 0%, var(--bg) 60%);
+      padding: 0;
+    }
+
+    .home-hero {
+      padding: 52px 28px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .grain-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 200, 66, 0.1);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(1.4);
+      }
+    }
+
+    .home-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(42px, 12vw, 64px);
+      font-weight: 800;
+      line-height: 0.95;
+      margin: 18px 0 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .home-title span {
+      color: var(--accent);
+      display: block;
+    }
+
+    .home-sub {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 320px;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 32px;
+    }
+
+    .floating-emoji {
+      position: absolute;
+      right: -10px;
+      top: 40px;
+      font-size: 100px;
+      opacity: 0.18;
+      z-index: 0;
+      animation: float 6s ease-in-out infinite;
+      filter: blur(1px);
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(-5deg);
+      }
+
+      50% {
+        transform: translateY(-16px) rotate(5deg);
+      }
+    }
+
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 18px 28px;
+      background: var(--accent);
+      color: #0a0a08;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      z-index: 1;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 32px rgba(245, 200, 66, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+      box-shadow: 0 4px 16px rgba(245, 200, 66, 0.2);
+    }
+
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 28px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:active {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 2px;
+      padding: 0 28px;
+      margin-top: 36px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-pill {
+      flex: 1;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-pill:first-child {
+      border-radius: var(--radius-sm) 4px 4px var(--radius-sm);
+    }
+
+    .stat-pill:last-child {
+      border-radius: 4px var(--radius-sm) var(--radius-sm) 4px;
+    }
+
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    /* Featured dishes */
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      padding: 32px 28px 12px;
+      font-weight: 500;
+    }
+
+    .dishes-scroll {
+      display: flex;
+      gap: 14px;
+      padding: 0 28px 32px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .dishes-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dish-card {
+      flex: 0 0 180px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    .dish-card:active {
+      transform: scale(0.96);
+    }
+
+    .dish-thumb {
+      width: 100%;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dish-thumb-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--surface2), var(--bg));
+    }
+
+    .dish-info {
+      padding: 12px 14px 14px;
+    }
+
+    .dish-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .dish-cal {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .dish-size {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      border-radius: 100px;
+      padding: 3px 10px;
+      font-size: 10px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ─── MENU SCREEN ─── */
+    #screen-menu {
+      background: var(--bg);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 52px 20px 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .top-bar-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .search-bar {
+      margin: 12px 20px 0;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-bar input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      flex: 1;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--muted);
+    }
+
+    .category-chips {
+      display: flex;
+      gap: 8px;
+      padding: 16px 20px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .category-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 8px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 100px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0a0a08;
+      font-weight: 600;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 16px 20px 100px;
+    }
+
+    .menu-item {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    .menu-item:active {
+      transform: scale(0.96);
+    }
+
+    .menu-item-thumb {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      position: relative;
+    }
+
+    .menu-item-thumb-bg {
+      position: absolute;
+      inset: 0;
+    }
+
+    .menu-item-body {
+      padding: 10px 12px 14px;
+    }
+
+    .menu-item-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .menu-item-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .menu-item-price {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 6px;
+    }
+
+    .ar-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(111, 207, 122, 0.2);
+      border: 1px solid rgba(111, 207, 122, 0.4);
+      border-radius: 100px;
+      padding: 2px 8px;
+      font-size: 9px;
+      color: var(--accent3);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ─── AR SCREEN ─── */
+    #screen-ar {
+      background: #000;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 1;
+      transform: translateZ(0);
+      /* GPU layer */
+    }
+
+    .ar-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      /* MUST be transparent so camera shows through */
+      pointer-events: none;
+      /* let touches pass through to draggable food */
+    }
+
+    /* Re-enable pointer events only on interactive children */
+    .ar-top-bar,
+    .ar-bottom,
+    .scale-indicator,
+    .ar-back-btn,
+    .ar-size-btn,
+    .ar-ctrl-btn,
+    .ar-food-card,
+    .ai-insight {
+      pointer-events: all;
+    }
+
+    .ar-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 48px 20px 16px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
+    }
+
+    .ar-back-btn {
+      width: 40px;
+      height: 40px;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    .ar-dish-label {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 100px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ar-dish-label span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .ar-canvas-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #ar-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .ar-canvas-container {
+      flex: 1;
+      position: relative;
+      pointer-events: all;
+    }
+
+    /* The 3D food shadow on ground */
+    .ar-ground-shadow {
+      position: fixed;
+      left: 50%;
+      bottom: 42%;
+      transform: translateX(-50%);
+      width: 180px;
+      height: 30px;
+      background: radial-gradient(ellipse, rgba(0, 0, 0, 0.5) 0%, transparent 70%);
+      z-index: 4;
+      pointer-events: none;
+      animation: shadowPulse 3s ease-in-out infinite;
+      transition: left 0.05s, bottom 0.05s;
+    }
+
+    @keyframes shadowPulse {
+
+      0%,
+      100% {
+        opacity: 0.6;
+        transform: translateX(-50%) scaleX(1);
+      }
+
+      50% {
+        opacity: 0.3;
+        transform: translateX(-50%) scaleX(0.85);
+      }
+    }
+
+    /* Food 3D replica floating */
+    .ar-food-replica {
+      position: fixed;
+      left: 50%;
+      top: 40%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      text-align: center;
+      animation: replicaFloat 4s ease-in-out infinite;
+      cursor: grab;
+      touch-action: none;
+      will-change: left, top;
+    }
+
+    .ar-food-replica.dragging {
+      animation: none;
+      cursor: grabbing;
+    }
+
+    @keyframes replicaFloat {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) translateY(0px);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) translateY(-14px);
+      }
+    }
+
+    .ar-food-emoji-wrap {
+      position: relative;
+      display: inline-block;
+      filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.8));
+    }
+
+    .ar-food-emoji-main {
+      font-size: 140px;
+      display: block;
+      line-height: 1;
+      animation: emojiTilt 4s ease-in-out infinite;
+    }
+
+    @keyframes emojiTilt {
+
+      0%,
+      100% {
+        transform: rotate(-3deg) scale(1);
+      }
+
+      50% {
+        transform: rotate(3deg) scale(1.04);
+      }
+    }
+
+    .ar-scan-rings {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .scan-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 200, 66, 0.4);
+      animation: scanExpand 2.5s ease-out infinite;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .scan-ring:nth-child(1) {
+      width: 80px;
+      height: 30px;
+      animation-delay: 0s;
+    }
+
+    .scan-ring:nth-child(2) {
+      width: 140px;
+      height: 50px;
+      animation-delay: 0.6s;
+    }
+
+    .scan-ring:nth-child(3) {
+      width: 200px;
+      height: 70px;
+      animation-delay: 1.2s;
+    }
+
+    @keyframes scanExpand {
+      0% {
+        opacity: 0.8;
+        transform: translate(-50%, -50%) scaleX(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleX(1.3);
+      }
+    }
+
+    /* Measurement overlay */
+    .ar-measurements {
+      position: absolute;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .ar-meas-line {
+      position: absolute;
+      background: rgba(245, 200, 66, 0.8);
+      display: flex;
+      align-items: center;
+    }
+
+    .ar-meas-label {
+      position: absolute;
+      background: rgba(245, 200, 66, 0.9);
+      color: #0a0a08;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+
+    /* AR bottom panel */
+    .ar-bottom {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 70%, transparent 100%);
+      padding: 20px 20px 36px;
+    }
+
+    .ar-food-card {
+      background: rgba(20, 20, 16, 0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+
+    .ar-food-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .ar-food-emoji-small {
+      font-size: 36px;
+    }
+
+    .ar-food-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .ar-food-restaurant {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ar-nutrition-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .ar-nut-chip {
+      flex: 1;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .ar-nut-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .ar-nut-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    .ar-size-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ar-size-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      background: transparent;
+      transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .ar-size-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0a0a08;
+    }
+
+    .ar-controls-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .ar-ctrl-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .ar-ctrl-btn.primary {
+      background: var(--accent);
+      color: #0a0a08;
+    }
+
+    .ar-ctrl-btn.secondary {
+      background: var(--surface2);
+      color: var(--text);
+      flex: 0 0 52px;
+      font-size: 20px;
+    }
+
+    /* AI Insight panel */
+    .ai-insight {
+      background: rgba(111, 207, 122, 0.08);
+      border: 1px solid rgba(111, 207, 122, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .ai-insight-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .ai-insight-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(240, 237, 228, 0.85);
+    }
+
+    .ai-insight-text strong {
+      color: var(--accent3);
+    }
+
+    /* Scrollable AR bottom */
+    .ar-bottom-scroll {
+      overflow-y: auto;
+      max-height: 55vh;
+    }
+
+    /* Loading / Scanning state */
+    .scan-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .scan-spinner {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid rgba(245, 200, 66, 0.15);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .scan-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .scan-subtext {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 240px;
+    }
+
+    /* Camera permission screen */
+    .permission-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 40px;
+      text-align: center;
+      gap: 16px;
+      background: var(--bg);
+    }
+
+    .permission-icon {
+      font-size: 72px;
+      margin-bottom: 8px;
+    }
+
+    .permission-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .permission-sub {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+
+    /* Portion compare bar */
+    .portion-compare {
+      margin-top: 12px;
+    }
+
+    .compare-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 8px;
+    }
+
+    .compare-items {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .compare-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .compare-bar {
+      width: 28px;
+      background: var(--surface2);
+      border-radius: 4px 4px 0 0;
+      transition: height 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .compare-bar.active {
+      background: var(--accent);
+    }
+
+    .compare-item-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* AR corner guides */
+    .ar-corner {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    .ar-corner::before,
+    .ar-corner::after {
+      content: '';
+      position: absolute;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .ar-corner.tl {
+      top: 25%;
+      left: 15%;
+    }
+
+    .ar-corner.tl::before {
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 100%;
+    }
+
+    .ar-corner.tl::after {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+    }
+
+    .ar-corner.tr {
+      top: 25%;
+      right: 15%;
+    }
+
+    .ar-corner.tr::before {
+      top: 0;
+      right: 0;
+      width: 2px;
+      height: 100%;
+    }
+
+    .ar-corner.tr::after {
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 2px;
+    }
+
+    .ar-corner.bl {
+      bottom: 44%;
+      left: 15%;
+    }
+
+    .ar-corner.bl::before {
+      bottom: 0;
+      left: 0;
+      width: 2px;
+      height: 100%;
+    }
+
+    .ar-corner.bl::after {
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+    }
+
+    .ar-corner.br {
+      bottom: 44%;
+      right: 15%;
+    }
+
+    .ar-corner.br::before {
+      bottom: 0;
+      right: 0;
+      width: 2px;
+      height: 100%;
+    }
+
+    .ar-corner.br::after {
+      bottom: 0;
+      right: 0;
+      width: 100%;
+      height: 2px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(20, 20, 16, 0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 12px 20px;
+      font-size: 14px;
+      white-space: nowrap;
+      z-index: 100;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(10, 10, 8, 0.92);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      padding: 10px 0 20px;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 8px 0;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    .nav-item-icon {
+      font-size: 22px;
+    }
+
+    .nav-item-label {
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Tip cards on home */
+    .tips-section {
+      padding: 0 20px 100px;
+    }
+
+    .tip-card {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      border: 1px solid var(--border);
+    }
+
+    .tip-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .tip-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .tip-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Shimmer loading */
+    @keyframes shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* AI response area */
+    #ai-response-area {
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(240, 237, 228, 0.9);
+      min-height: 20px;
+    }
+
+    .ai-typing {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .ai-typing span {
+      width: 5px;
+      height: 5px;
+      background: var(--accent3);
+      border-radius: 50%;
+      animation: typing 1.2s ease infinite;
+    }
+
+    .ai-typing span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .ai-typing span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      100% {
+        opacity: 0.3;
+        transform: translateY(0);
+      }
+
+      50% {
+        opacity: 1;
+        transform: translateY(-4px);
+      }
+    }
+
+    /* Scale indicator */
+    .scale-indicator {
+      position: fixed;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: all;
+    }
+
+    .scale-btn {
+      width: 38px;
+      height: 38px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 20px;
+      color: #fff;
+      user-select: none;
+    }
+
+    .scale-display {
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 200, 66, 0.3);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .highlight {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ─── MODEL VIEWER ─── */
+    model-viewer {
+      width: 300px;
+      height: 300px;
+      border-radius: 20px;
+      background: transparent;
+      --poster-color: transparent;
+    }
+
+    #model3d-wrap model-viewer::part(default-progress-bar) {
+      background: var(--accent);
+      height: 2px;
+    }
+
+    .mv-ar-btn {
+      position: absolute;
+      bottom: -44px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #0a0a08;
+      border: none;
+      border-radius: 100px;
+      padding: 8px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(245, 200, 66, 0.3);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══ HOME SCREEN ═══ -->
+  <div id="screen-home" class="screen active">
+    <div class="grain-overlay"></div>
+    <div class="home-hero">
+      <div class="grain-overlay"></div>
+      <div class="badge">
+        <div class="badge-dot"></div>AI-Powered Augmented Reality
+      </div>
+      <div class="home-title">
+        See your<br><span>meal before</span><br>you order
+      </div>
+      <p class="home-sub">Point your camera at any surface and watch restaurant dishes appear in real, true-to-life
+        portions.</p>
+      <div class="floating-emoji">🍽️</div>
+      <button class="btn-primary" onclick="showScreen('menu')">
+        <span>🍴</span> Browse Menu & Try AR
+      </button>
+      <button class="btn-secondary" onclick="showToast('📷 Point your camera at any flat surface!')">
+        <span>📷</span> How it works
+      </button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-pill">
+        <div class="stat-num">200+</div>
+        <div class="stat-label">Dishes</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num">AR</div>
+        <div class="stat-label">Real Scale</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num">AI</div>
+        <div class="stat-label">Insights</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Surprises</div>
+      </div>
+    </div>
+
+    <div class="section-label">🔥 Popular Right Now</div>
+    <div class="dishes-scroll" id="featured-dishes"></div>
+
+    <div class="section-label" style="padding-top:8px">How it works</div>
+    <div class="tips-section">
+      <div class="tip-card">
+        <div class="tip-icon">🍽️</div>
+        <div>
+          <div class="tip-title">Pick Your Dish</div>
+          <div class="tip-text">Browse the restaurant menu and tap any item to see its true portion size in AR.</div>
+        </div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-icon">📷</div>
+        <div>
+          <div class="tip-title">Point & Place</div>
+          <div class="tip-text">Your camera detects flat surfaces. The food appears to rest naturally on your table or
+            counter.</div>
+        </div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-icon">🤖</div>
+        <div>
+          <div class="tip-title">AI Nutrition Coach</div>
+          <div class="tip-text">Claude analyzes each dish and tells you if it fits your goals — along with smarter
+            alternatives.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="showScreen('home')">
+        <div class="nav-item-icon">🏠</div>
+        <div class="nav-item-label">Home</div>
+      </div>
+      <div class="nav-item" onclick="showScreen('menu')">
+        <div class="nav-item-icon">🍽️</div>
+        <div class="nav-item-label">Menu</div>
+      </div>
+      <div class="nav-item" onclick="showToast('📖 Saved items coming soon!')">
+        <div class="nav-item-icon">❤️</div>
+        <div class="nav-item-label">Saved</div>
+      </div>
+      <div class="nav-item" onclick="showToast('👤 Profile coming soon!')">
+        <div class="nav-item-icon">👤</div>
+        <div class="nav-item-label">Profile</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MENU SCREEN ═══ -->
+  <div id="screen-menu" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="showScreen('home')">←</button>
+      <div class="top-bar-title">Menu</div>
+      <div style="font-size:22px; cursor:pointer" onclick="showToast('🔍 Filter coming soon!')">⚙️</div>
+    </div>
+
+    <div class="search-bar">
+      <span style="color:var(--muted)">🔍</span>
+      <input type="text" placeholder="Search dishes..." id="search-input" oninput="filterMenu()">
+    </div>
+
+    <div class="category-chips" id="category-chips"></div>
+    <div class="menu-grid" id="menu-grid"></div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showScreen('home')">
+        <div class="nav-item-icon">🏠</div>
+        <div class="nav-item-label">Home</div>
+      </div>
+      <div class="nav-item active">
+        <div class="nav-item-icon">🍽️</div>
+        <div class="nav-item-label">Menu</div>
+      </div>
+      <div class="nav-item" onclick="showToast('❤️ Saved coming soon!')">
+        <div class="nav-item-icon">❤️</div>
+        <div class="nav-item-label">Saved</div>
+      </div>
+      <div class="nav-item" onclick="showToast('👤 Profile coming soon!')">
+        <div class="nav-item-icon">👤</div>
+        <div class="nav-item-label">Profile</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AR SCREEN ═══ -->
+  <div id="screen-ar" class="screen">
+    <!-- Camera feed -->
+    <video id="camera-feed" autoplay playsinline muted></video>
+
+    <!-- AR corners -->
+    <div class="ar-corner tl"></div>
+    <div class="ar-corner tr"></div>
+    <div class="ar-corner bl"></div>
+    <div class="ar-corner br"></div>
+
+    <!-- AR Overlay -->
+    <div class="ar-overlay">
+      <div class="ar-top-bar">
+        <div class="ar-back-btn" onclick="leaveAR()">←</div>
+        <div class="ar-dish-label">
+          <span id="ar-dish-label-emoji">🍕</span>
+          <span id="ar-dish-label-name">Pizza Margherita</span>
+          <span id="model3d-badge" style="display:none;background:rgba(111,207,122,0.25);
+          border:1px solid rgba(111,207,122,0.5);border-radius:100px;padding:2px 8px;
+          font-size:9px;color:#6fcf7a;font-weight:800;letter-spacing:0.06em;">3D</span>
+        </div>
+        <div style="width:40px"></div>
+      </div>
+
+      <div class="ar-canvas-container" style="flex:1; position:relative;">
+        <!-- Ground shadow -->
+        <div class="ar-ground-shadow" id="ar-shadow"></div>
+
+        <!-- Drag hint -->
+        <div id="drag-hint" style="position:fixed;bottom:46%;left:50%;transform:translateX(-50%);z-index:9;
+        background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.15);
+        border-radius:100px;padding:6px 14px;font-size:11px;color:rgba(255,255,255,0.7);
+        white-space:nowrap;pointer-events:none;transition:opacity 0.5s;">
+          ✋ Drag to reposition
+        </div>
+
+        <!-- Food replica: Hi3D iframe OR emoji fallback -->
+        <div class="ar-food-replica" id="ar-food-replica">
+
+          <!-- 3D model viewer (visible when dish has model3d GLB) -->
+          <div id="model3d-wrap" style="display:none; position:relative;">
+            <!-- Glow ring behind viewer -->
+            <div style="position:absolute;inset:-4px;border-radius:24px;z-index:-1;
+            background:conic-gradient(from 0deg,#f5c842,#e8743a,#6fcf7a,#f5c842);
+            opacity:0.4;animation:spin 5s linear infinite;filter:blur(10px);">
+            </div>
+
+            <!-- Google model-viewer — handles GLB, AR, shadows natively -->
+            <model-viewer id="model3d-viewer" src="" alt="3D food model" auto-rotate auto-rotate-delay="0"
+              rotation-per-second="20deg" camera-controls touch-action="pan-y" shadow-intensity="1.2"
+              shadow-softness="0.8" exposure="1.1" environment-image="neutral" ar
+              ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" style="--poster-color:transparent;">
+              <!-- Native AR button slot -->
+              <button slot="ar-button" class="mv-ar-btn">
+                📱 Place on Table (AR)
+              </button>
+            </model-viewer>
+
+            <!-- Scan rings -->
+            <div class="ar-scan-rings" style="bottom:-14px;">
+              <div class="scan-ring"></div>
+              <div class="scan-ring"></div>
+              <div class="scan-ring"></div>
+            </div>
+
+            <!-- Hint label -->
+            <div style="position:absolute;bottom:-38px;left:50%;transform:translateX(-50%);
+            white-space:nowrap;font-size:10px;color:rgba(245,200,66,0.8);
+            background:rgba(0,0,0,0.55);padding:3px 12px;border-radius:100px;
+            backdrop-filter:blur(4px);pointer-events:none;">
+              👆 Drag to rotate · Pinch to zoom
+            </div>
+          </div>
+
+          <!-- Emoji fallback (shown when no 3D model) -->
+          <div id="emoji-wrap">
+            <div class="ar-food-emoji-wrap">
+              <div class="ar-food-emoji-main" id="ar-food-main-emoji">🍕</div>
+              <div class="ar-scan-rings">
+                <div class="scan-ring"></div>
+                <div class="scan-ring"></div>
+                <div class="scan-ring"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Scale controls -->
+        <div class="scale-indicator">
+          <div class="scale-btn" onclick="changeScale(1)">＋</div>
+          <div class="scale-display" id="scale-display">1×</div>
+          <div class="scale-btn" onclick="changeScale(-1)">－</div>
+        </div>
+      </div>
+
+      <!-- Bottom panel -->
+      <div class="ar-bottom">
+        <div class="ar-food-card">
+          <div class="ar-food-header">
+            <div class="ar-food-emoji-small" id="ar-bottom-emoji">🍕</div>
+            <div>
+              <div class="ar-food-title" id="ar-bottom-name">Pizza Margherita</div>
+              <div class="ar-food-restaurant" id="ar-bottom-rest">📍 La Bella Italia · Medium Serving</div>
+            </div>
+          </div>
+
+          <!-- Nutrition -->
+          <div class="ar-nutrition-row" id="ar-nutrition-row">
+            <div class="ar-nut-chip">
+              <div class="ar-nut-val" id="nut-cal">580</div>
+              <div class="ar-nut-label">kcal</div>
+            </div>
+            <div class="ar-nut-chip">
+              <div class="ar-nut-val" id="nut-protein">28g</div>
+              <div class="ar-nut-label">protein</div>
+            </div>
+            <div class="ar-nut-chip">
+              <div class="ar-nut-val" id="nut-carbs">72g</div>
+              <div class="ar-nut-label">carbs</div>
+            </div>
+            <div class="ar-nut-chip">
+              <div class="ar-nut-val" id="nut-fat">18g</div>
+              <div class="ar-nut-label">fat</div>
+            </div>
+          </div>
+
+          <!-- Size buttons -->
+          <div class="ar-size-buttons" id="ar-size-buttons">
+            <div class="ar-size-btn" onclick="selectSize(0)">Small</div>
+            <div class="ar-size-btn active" onclick="selectSize(1)">Regular</div>
+            <div class="ar-size-btn" onclick="selectSize(2)">Large</div>
+          </div>
+
+          <!-- Portion compare -->
+          <div class="portion-compare" id="portion-compare">
+            <div class="compare-label">Portion vs Daily Intake</div>
+            <div class="compare-items" id="compare-items"></div>
+          </div>
+        </div>
+
+        <!-- AI Insight -->
+        <div class="ai-insight" id="ai-insight-panel">
+          <div class="ai-insight-icon">🤖</div>
+          <div class="ai-insight-text" id="ai-response-area">
+            <div class="ai-typing"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="ar-controls-row">
+          <div class="ar-ctrl-btn primary" onclick="captureAR()">📸 Capture</div>
+          <div class="ar-ctrl-btn secondary" onclick="showToast('❤️ Saved!')">❤️</div>
+          <div class="ar-ctrl-btn secondary" onclick="showToast('📤 Sharing...')">📤</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scanning overlay -->
+    <div class="scan-overlay" id="scan-overlay">
+      <div class="scan-spinner"></div>
+      <div class="scan-text">Placing dish...</div>
+      <div class="scan-subtext">Point your camera at a flat surface like a table or countertop</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // DATA
+    // ═══════════════════════════════════════════════════════════
+    const MENU = [
+      // Italian
+      { id: 1, name: "Pizza Margherita", emoji: "🍕", cat: "Italian", cal: 580, protein: 28, carbs: 72, fat: 18, price: "$14.99", size: "30cm", desc: "Classic tomato base, fresh mozzarella", gradient: "#b5432a,#e8743a" },
+      { id: 2, name: "Chicken Alfredo", emoji: "🍝", cat: "Italian", cal: 720, protein: 36, carbs: 68, fat: 28, price: "$16.99", size: "350g", desc: "Creamy alfredo sauce, grilled chicken, fettuccine", gradient: "#c8a45e,#e8d5a3", model3d: "chicken-alfredo.glb" },
+      { id: 3, name: "Risotto ai Funghi", emoji: "🍲", cat: "Italian", cal: 490, protein: 14, carbs: 68, fat: 15, price: "$18.99", size: "300g", desc: "Arborio rice, wild mushrooms, parmesan", gradient: "#6b4c2e,#c4a06e" },
+      // Burgers
+      { id: 4, name: "Smash Burger", emoji: "🍔", cat: "Burgers", cal: 850, protein: 44, carbs: 65, fat: 48, price: "$13.99", size: "220g", desc: "Double smash patty, American cheese, pickles", gradient: "#c47a2e,#f5a042" },
+      { id: 5, name: "Crispy Chicken", emoji: "🍗", cat: "Burgers", cal: 620, protein: 36, carbs: 58, fat: 24, price: "$12.99", size: "200g", desc: "Fried thigh, coleslaw, sriracha mayo", gradient: "#d4932a,#f0c060" },
+      // Asian
+      { id: 6, name: "Sushi Roll Set", emoji: "🍱", cat: "Asian", cal: 380, protein: 22, carbs: 54, fat: 8, price: "$19.99", size: "8 pcs", desc: "California + spicy tuna rolls", gradient: "#2a4a6e,#5a8ab0" },
+      { id: 7, name: "Pad Thai", emoji: "🍜", cat: "Asian", cal: 560, protein: 26, carbs: 76, fat: 18, price: "$14.99", size: "320g", desc: "Rice noodles, shrimp, tamarind sauce", gradient: "#8b4513,#d4882a" },
+      { id: 8, name: "Ramen Bowl", emoji: "🍜", cat: "Asian", cal: 650, protein: 34, carbs: 72, fat: 22, price: "$15.99", size: "500ml", desc: "Tonkotsu broth, chashu pork, soft egg", gradient: "#5c3317,#a06030" },
+      // Healthy
+      { id: 9, name: "Buddha Bowl", emoji: "🥗", cat: "Healthy", cal: 320, protein: 18, carbs: 42, fat: 10, price: "$13.99", size: "400g", desc: "Quinoa, roasted veg, tahini dressing", gradient: "#2e6e3e,#5ab070" },
+      { id: 10, name: "Açaí Bowl", emoji: "🫐", cat: "Healthy", cal: 280, protein: 6, carbs: 52, fat: 8, price: "$11.99", size: "300g", desc: "Açaí base, granola, fresh berries", gradient: "#4a1a6e,#8050b0" },
+      // Desserts
+      { id: 11, name: "Cheesecake", emoji: "🍰", cat: "Desserts", cal: 420, protein: 8, carbs: 48, fat: 22, price: "$7.99", size: "150g", desc: "New York style, berry compote", gradient: "#e8d5b0,#f5ead0" },
+      { id: 12, name: "Chocolate Fondant", emoji: "🍫", cat: "Desserts", cal: 380, protein: 6, carbs: 44, fat: 20, price: "$8.99", size: "120g", desc: "Warm lava cake, vanilla ice cream", gradient: "#3a1a08,#7a3a18" },
+    ];
+
+    const CATEGORIES = ["All", "Italian", "Burgers", "Asian", "Healthy", "Desserts"];
+
+    let currentDish = null;
+    let currentScale = 1;
+    let currentSizeIdx = 1;
+    let cameraStream = null;
+    let activeCategory = "All";
+
+    const SIZES = [
+      { label: "Small", multiplier: 0.75 },
+      { label: "Regular", multiplier: 1.0 },
+      { label: "Large", multiplier: 1.35 },
+    ];
+
+    // ═══════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════
+    window.addEventListener('DOMContentLoaded', () => {
+      buildFeatured();
+      buildCategories();
+      buildMenu();
+      buildCompareChart();
+    });
+
+    function buildFeatured() {
+      const container = document.getElementById('featured-dishes');
+      const featured = [MENU[0], MENU[3], MENU[5], MENU[8], MENU[10]];
+      featured.forEach(dish => {
+        const el = document.createElement('div');
+        el.className = 'dish-card';
+        el.innerHTML = `
+      <div class="dish-thumb">
+        <div class="dish-thumb-bg" style="background:linear-gradient(135deg,${dish.gradient})"></div>
+        <span style="position:relative;z-index:1;font-size:60px">${dish.emoji}</span>
+      </div>
+      <div class="dish-size">${dish.size}</div>
+      <div class="dish-info">
+        <div class="dish-name">${dish.name}</div>
+        <div class="dish-cal">${dish.cal} kcal · ${dish.price}</div>
+      </div>`;
+        el.onclick = () => openAR(dish);
+        container.appendChild(el);
+      });
+    }
+
+    function buildCategories() {
+      const container = document.getElementById('category-chips');
+      CATEGORIES.forEach(cat => {
+        const el = document.createElement('div');
+        el.className = 'chip' + (cat === 'All' ? ' active' : '');
+        el.textContent = cat;
+        el.onclick = () => {
+          activeCategory = cat;
+          document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          el.classList.add('active');
+          buildMenu();
+        };
+        container.appendChild(el);
+      });
+    }
+
+    function buildMenu() {
+      const container = document.getElementById('menu-grid');
+      const query = document.getElementById('search-input')?.value?.toLowerCase() || '';
+      const filtered = MENU.filter(d =>
+        (activeCategory === 'All' || d.cat === activeCategory) &&
+        (!query || d.name.toLowerCase().includes(query))
+      );
+      container.innerHTML = '';
+      filtered.forEach(dish => {
+        const el = document.createElement('div');
+        el.className = 'menu-item';
+        el.innerHTML = `
+      <div class="menu-item-thumb">
+        <div class="menu-item-thumb-bg" style="background:linear-gradient(135deg,${dish.gradient})"></div>
+        <span style="position:relative;z-index:1;font-size:52px">${dish.emoji}</span>
+      </div>
+      <div class="ar-badge">${dish.model3d ? '✦ 3D' : 'AR'}</div>
+      <div class="menu-item-body">
+        <div class="menu-item-name">${dish.name}</div>
+        <div class="menu-item-meta">${dish.cal} kcal · ${dish.size}</div>
+        <div class="menu-item-price">${dish.price}</div>
+      </div>`;
+        el.onclick = () => openAR(dish);
+        container.appendChild(el);
+      });
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">No dishes found 🤷</div>`;
+      }
+    }
+
+    function filterMenu() { buildMenu(); }
+
+    function buildCompareChart() {
+      const container = document.getElementById('compare-items');
+      const items = [
+        { label: "This dish", pct: 0.6, active: true },
+        { label: "Daily Cal", pct: 1.0 },
+        { label: "Avg meal", pct: 0.33 },
+        { label: "Snack", pct: 0.15 },
+      ];
+      container.innerHTML = '';
+      const maxH = 60;
+      items.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'compare-item';
+        el.innerHTML = `
+      <div class="compare-bar ${item.active ? 'active' : ''}" style="height:${Math.round(item.pct * maxH)}px"></div>
+      <div class="compare-item-label">${item.label}</div>`;
+        container.appendChild(el);
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════════════════
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(`screen-${id}`).classList.add('active');
+      if (id !== 'ar' && cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // AR
+    // ═══════════════════════════════════════════════════════════
+    let foodPos = { x: 50, y: 40 }; // percent of viewport
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    async function openAR(dish) {
+      currentDish = dish;
+      currentScale = 1;
+      currentSizeIdx = 1;
+      foodPos = { x: 50, y: 40 };
+
+      showScreen('ar');
+      document.getElementById('scan-overlay').style.display = 'flex';
+      updateARDish(dish);
+      updateFoodPosition();
+      setupDrag();
+
+      await startCamera();
+
+      setTimeout(() => {
+        document.getElementById('scan-overlay').style.display = 'none';
+        fetchAIInsight(dish);
+        // Show drag hint briefly then fade
+        const hint = document.getElementById('drag-hint');
+        if (hint) {
+          hint.style.opacity = '1';
+          setTimeout(() => { hint.style.opacity = '0'; }, 3000);
+        }
+      }, 1800);
+    }
+
+    function leaveAR() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      // Reset video element
+      const video = document.getElementById('camera-feed');
+      video.srcObject = null;
+      video.style.display = '';
+      showScreen('menu');
+    }
+
+    async function startCamera() {
+      const video = document.getElementById('camera-feed');
+
+      // Check if mediaDevices API exists (requires HTTPS or localhost)
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraError('Camera API not available. Please open this page over HTTPS or on localhost.');
+        return;
+      }
+
+      try {
+        // Request rear camera first, fall back to any camera
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            },
+            audio: false
+          });
+        } catch (envErr) {
+          // Rear camera failed, try any camera
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        cameraStream = stream;
+        video.srcObject = stream;
+        video.style.display = 'block';
+
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = () => {
+            video.play().then(resolve).catch(reject);
+          };
+          video.onerror = reject;
+          setTimeout(reject, 8000); // timeout
+        });
+
+      } catch (err) {
+        let msg = 'Camera access denied.';
+        if (err.name === 'NotAllowedError') msg = '📷 Camera permission denied. Please allow camera access and try again.';
+        else if (err.name === 'NotFoundError') msg = '📷 No camera found on this device.';
+        else if (err.name === 'NotReadableError') msg = '📷 Camera is in use by another app.';
+        else if (err.name === 'OverconstrainedError') msg = '📷 Camera constraints not met.';
+        showCameraError(msg);
+      }
+    }
+
+    function showCameraError(msg) {
+      document.getElementById('scan-overlay').style.display = 'none';
+      // Show camera fallback background  
+      document.getElementById('screen-ar').style.background =
+        'linear-gradient(160deg, #0d1a10 0%, #0a0a08 50%, #1a100a 100%)';
+      // Add a subtle grid pattern to simulate a surface
+      document.getElementById('screen-ar').style.backgroundImage =
+        `linear-gradient(160deg, #0d1a10 0%, #0a0a08 50%, #1a100a 100%),
+     repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+     repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px)`;
+      showToast(msg);
+    }
+
+    // ─── DRAG TO REPOSITION FOOD ───
+    function setupDrag() {
+      const replica = document.getElementById('ar-food-replica');
+
+      // Touch drag
+      replica.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        replica.classList.add('dragging');
+        const t = e.touches[0];
+        dragStart = { x: t.clientX - (foodPos.x / 100 * window.innerWidth), y: t.clientY - (foodPos.y / 100 * window.innerHeight) };
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const t = e.touches[0];
+        foodPos.x = ((t.clientX - dragStart.x) / window.innerWidth) * 100;
+        foodPos.y = ((t.clientY - dragStart.y) / window.innerHeight) * 100;
+        // Keep within bounds
+        foodPos.x = Math.max(10, Math.min(90, foodPos.x));
+        foodPos.y = Math.max(10, Math.min(65, foodPos.y));
+        updateFoodPosition();
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchend', () => {
+        isDragging = false;
+        replica.classList.remove('dragging');
+      });
+
+      // Mouse drag (for desktop testing)
+      // Also attach to the iframe drag handle so dragging works over the iframe
+      function startDragMouse(e) {
+        isDragging = true;
+        replica.classList.add('dragging');
+        dragStart = { x: e.clientX - (foodPos.x / 100 * window.innerWidth), y: e.clientY - (foodPos.y / 100 * window.innerHeight) };
+      }
+      replica.addEventListener('mousedown', startDragMouse);
+      // drag handle removed — model-viewer handles its own touch events
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        foodPos.x = ((e.clientX - dragStart.x) / window.innerWidth) * 100;
+        foodPos.y = ((e.clientY - dragStart.y) / window.innerHeight) * 100;
+        foodPos.x = Math.max(10, Math.min(90, foodPos.x));
+        foodPos.y = Math.max(10, Math.min(65, foodPos.y));
+        updateFoodPosition();
+      });
+
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+        replica.classList.remove('dragging');
+      });
+    }
+
+    function updateFoodPosition() {
+      const replica = document.getElementById('ar-food-replica');
+      const shadow = document.getElementById('ar-shadow');
+      replica.style.left = foodPos.x + 'vw';
+      replica.style.top = foodPos.y + 'vh';
+      replica.style.transform = 'translate(-50%, -50%)';
+      // Shadow follows, slightly below
+      if (shadow) {
+        shadow.style.left = foodPos.x + 'vw';
+        shadow.style.bottom = (100 - foodPos.y - 8) + 'vh';
+        shadow.style.transform = 'translateX(-50%)';
+      }
+    }
+
+    function updateARDish(dish) {
+      document.getElementById('ar-dish-label-emoji').textContent = dish.emoji;
+      document.getElementById('ar-dish-label-name').textContent = dish.name;
+      document.getElementById('ar-food-main-emoji').textContent = dish.emoji;
+      document.getElementById('ar-bottom-emoji').textContent = dish.emoji;
+      document.getElementById('ar-bottom-name').textContent = dish.name;
+      document.getElementById('ar-bottom-rest').textContent = `📍 Restaurant Menu · ${dish.size}`;
+      updateNutrition(dish, currentSizeIdx);
+      updateCompare(dish, currentSizeIdx);
+      updateSizeButtons();
+      load3DModel(dish);
+    }
+
+    function load3DModel(dish) {
+      const modelWrap = document.getElementById('model3d-wrap');
+      const emojiWrap = document.getElementById('emoji-wrap');
+      const viewer = document.getElementById('model3d-viewer');
+      const badge = document.getElementById('model3d-badge');
+
+      if (dish.model3d) {
+        // Show model-viewer, hide emoji
+        modelWrap.style.display = 'block';
+        emojiWrap.style.display = 'none';
+        viewer.src = dish.model3d;  // model-viewer handles loading state natively
+        if (badge) badge.style.display = 'flex';
+
+        // Scale the model based on current size selection
+        applySizeToModel(currentSizeIdx);
+
+        // Listen for load complete
+        viewer.addEventListener('load', () => {
+          // Auto-frame the model nicely
+          viewer.resetTurntableRotation();
+        }, { once: true });
+
+      } else {
+        // No 3D model — emoji fallback
+        modelWrap.style.display = 'none';
+        emojiWrap.style.display = 'block';
+        viewer.src = '';
+        if (badge) badge.style.display = 'none';
+      }
+    }
+
+    function applySizeToModel(sizeIdx) {
+      const viewer = document.getElementById('model3d-viewer');
+      if (!viewer || viewer.style.display === 'none') return;
+      // Scale the viewer element to represent portion size
+      const scaleMap = { 0: 0.8, 1: 1.0, 2: 1.25 };
+      const s = (scaleMap[sizeIdx] || 1.0) * currentScale;
+      viewer.style.transform = `scale(${s})`;
+      viewer.style.transition = 'transform 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    }
+
+    function updateNutrition(dish, sizeIdx) {
+      const m = SIZES[sizeIdx].multiplier;
+      document.getElementById('nut-cal').textContent = Math.round(dish.cal * m);
+      document.getElementById('nut-protein').textContent = Math.round(dish.protein * m) + 'g';
+      document.getElementById('nut-carbs').textContent = Math.round(dish.carbs * m) + 'g';
+      document.getElementById('nut-fat').textContent = Math.round(dish.fat * m) + 'g';
+    }
+
+    function updateCompare(dish, sizeIdx) {
+      const m = SIZES[sizeIdx].multiplier;
+      const pct = (dish.cal * m) / 2000;
+      const container = document.getElementById('compare-items');
+      const maxH = 60;
+      const items = [
+        { label: "This dish", pct: Math.min(pct, 1.0), active: true },
+        { label: "Daily Cal", pct: 1.0 },
+        { label: "Avg meal", pct: 0.33 },
+        { label: "Snack", pct: 0.15 },
+      ];
+      container.innerHTML = '';
+      items.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'compare-item';
+        el.innerHTML = `
+      <div class="compare-bar ${item.active ? 'active' : ''}" style="height:${Math.round(item.pct * maxH)}px"></div>
+      <div class="compare-item-label">${item.label}</div>`;
+        container.appendChild(el);
+      });
+    }
+
+    function updateSizeButtons() {
+      document.querySelectorAll('.ar-size-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === currentSizeIdx);
+      });
+      // Update emoji scale to reflect size
+      const replica = document.getElementById('ar-food-main-emoji');
+      const emojiSizes = ['110px', '140px', '185px'];
+      replica.style.fontSize = emojiSizes[currentSizeIdx];
+    }
+
+    function selectSize(idx) {
+      currentSizeIdx = idx;
+      updateSizeButtons();
+      updateNutrition(currentDish, idx);
+      updateCompare(currentDish, idx);
+      document.getElementById('ar-bottom-rest').textContent =
+        `📍 Restaurant Menu · ${SIZES[idx].label} (${currentDish.size})`;
+      applySizeToModel(idx);
+      fetchAIInsight(currentDish);
+    }
+
+    function changeScale(dir) {
+      const scales = [0.5, 0.75, 1, 1.5, 2];
+      const idx = scales.indexOf(currentScale);
+      const newIdx = Math.max(0, Math.min(scales.length - 1, idx + dir));
+      currentScale = scales[newIdx];
+      document.getElementById('scale-display').textContent = currentScale + '×';
+      const replica = document.getElementById('ar-food-main-emoji');
+      const base = [110, 140, 185][currentSizeIdx];
+      replica.style.fontSize = Math.round(base * currentScale) + 'px';
+      applySizeToModel(currentSizeIdx);
+    }
+
+    function captureAR() {
+      showToast('📸 Screenshot captured!');
+      // Flash effect
+      const flash = document.createElement('div');
+      flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0.7;z-index:9999;pointer-events:none;transition:opacity 0.4s';
+      document.body.appendChild(flash);
+      setTimeout(() => { flash.style.opacity = '0'; setTimeout(() => flash.remove(), 400); }, 50);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // AI INSIGHT via Claude API
+    // ═══════════════════════════════════════════════════════════
+    async function fetchAIInsight(dish) {
+      const area = document.getElementById('ai-response-area');
+      area.innerHTML = `<div class="ai-typing"><span></span><span></span><span></span></div>`;
+
+      const size = SIZES[currentSizeIdx];
+      const cal = Math.round(dish.cal * size.multiplier);
+
+      const prompt = `You are a friendly nutrition coach in an AR food app. A user is viewing a ${size.label} portion of "${dish.name}" (${dish.desc}) in augmented reality on their table. The portion is ${cal} kcal with ${Math.round(dish.protein * size.multiplier)}g protein, ${Math.round(dish.carbs * size.multiplier)}g carbs, ${Math.round(dish.fat * size.multiplier)}g fat.
+
+Give exactly 2 short sentences: 
+1. A vivid, specific observation about what they're seeing (portion size vs a real object like a hand, phone, book, etc.)
+2. One concrete, positive recommendation (lighter swap, best time to eat it, what to pair it with).
+
+Be warm, specific and practical. Keep total response under 55 words. Use no markdown, no bullets, no emojis.`;
+
+      try {
+        const resp = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1000,
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+        const data = await resp.json();
+        const text = data.content?.find(b => b.type === 'text')?.text || '';
+        area.innerHTML = highlightKeywords(text);
+      } catch (e) {
+        area.innerHTML = highlightKeywords(getFallbackInsight(dish, size.label, Math.round(dish.cal * size.multiplier)));
+      }
+    }
+
+    function highlightKeywords(text) {
+      const keywords = ['calories', 'protein', 'carbs', 'fat', 'portion', 'serving', 'balanced', 'healthy', 'light', 'hearty'];
+      let out = text;
+      keywords.forEach(kw => {
+        out = out.replace(new RegExp(`\\b${kw}\\b`, 'gi'), `<strong>${kw}</strong>`);
+      });
+      return out;
+    }
+
+    function getFallbackInsight(dish, size, cal) {
+      const fallbacks = [
+        `This ${size.toLowerCase()} ${dish.name} at ${cal} kcal is roughly the size of two open hands side by side — a solid visual anchor. For a lighter meal, try pairing it with sparkling water and save half for later.`,
+        `The ${dish.name} portion floating on your surface represents about ${Math.round(cal / 2000 * 100)}% of a typical daily calorie target. It pairs excellently with a side salad to stretch the meal without adding much.`,
+        `At ${cal} kcal, this portion is about what fits comfortably on a standard dinner plate. Eating it slowly and mindfully helps you feel satisfied with the ${size.toLowerCase()} serving.`,
+      ];
+      return fallbacks[dish.id % fallbacks.length];
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // UTILS
+    // ═══════════════════════════════════════════════════════════
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+  </script>
+</body>
+
+</html>
